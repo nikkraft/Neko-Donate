@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NekoDonate</title>
+<meta name="description" content="Поддержать автора донатом">
+<meta property="og:type" content="website">
+<meta property="og:title" content="NekoDonate">
+<meta property="og:description" content="Если мой контент вам полезен, можно отблагодарить любым удобным способом.">
+<meta name="twitter:card" content="summary">
+<style>
+:root{
+  --accent:#6750a4;
+  --bg:#fdf8ff;--surface:#f3edf7;--surface2:#ece6f0;--on:#1d1b20;--muted:#49454f;
+  --primary:var(--accent);--on-primary:#fff;
+  --container:color-mix(in srgb,var(--primary) 20%,var(--bg));--on-container:var(--on);
+  color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#141218;--surface:#211f26;--surface2:#2b2930;--on:#e6e0e9;--muted:#cac4d0;
+    --primary:color-mix(in srgb,var(--accent) 55%,#fff);--on-primary:#1d1b20;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141218;--surface:#211f26;--surface2:#2b2930;--on:#e6e0e9;--muted:#cac4d0;
+  --primary:color-mix(in srgb,var(--accent) 55%,#fff);--on-primary:#1d1b20;
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--on);font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+.top{display:flex;justify-content:flex-end;gap:8px;margin-bottom:12px}
+.tbtn{border:0;background:var(--surface);color:var(--on);border-radius:100px;padding:8px 14px;font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.tbtn:hover{background:var(--surface2)}
+.tbtn.pri{background:var(--primary);color:var(--on-primary)}
+.hero{background:var(--container);color:var(--on-container);border-radius:32px;padding:32px 24px;text-align:center}
+.avatar{width:96px;height:96px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-size:44px;margin:0 auto 16px;overflow:hidden}
+.avatar img{width:100%;height:100%;object-fit:cover}
+h1{margin:0;font-size:28px;font-weight:500}
+.who{margin:4px 0 12px;opacity:.75;font-size:15px}
+.hero p.desc{margin:0 0 16px;font-size:16px;opacity:.9}
+.socials{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.socials a{text-decoration:none;background:var(--bg);color:var(--on);border-radius:100px;padding:8px 14px;font-size:13px;font-weight:500}
+h2{font-size:14px;font-weight:500;color:var(--primary);letter-spacing:.5px;text-transform:uppercase;margin:32px 8px 12px}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:16px;background:var(--surface);border-radius:20px;padding:16px;text-decoration:none;color:inherit;border:0;width:100%;font:inherit;text-align:left;cursor:pointer;transition:background .15s}
+.item:hover,.item:focus-visible{background:var(--surface2);outline:none}
+.ico{flex:none;width:44px;height:44px;border-radius:14px;background:var(--container);color:var(--on-container);display:grid;place-items:center;font-size:20px;font-weight:700}
+.txt{flex:1;min-width:0}
+.name{font-weight:500;font-size:16px}
+.sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.act{flex:none;font-size:13px;font-weight:500;color:var(--on-primary);background:var(--primary);border-radius:100px;padding:8px 16px}
+.act.done{background:var(--container);color:var(--on-container)}
+.card{background:var(--surface);border-radius:20px;overflow:hidden}
+.card .row{display:flex;align-items:center;padding-right:12px}
+.card .item{background:transparent;border-radius:0;flex:1 1 0;width:auto;min-width:0}
+.card .row{gap:4px}
+footer{text-align:center;color:var(--muted);font-size:13px;margin-top:32px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <button class="tbtn" id="lang" type="button"></button>
+    <button class="tbtn" id="theme" type="button"></button>
+  </div>
+  <section class="hero">
+    <div class="avatar" id="av"></div>
+    <h1 id="title"></h1>
+    <div class="who" id="who"></div>
+    <p class="desc" id="desc"></p>
+    <button class="tbtn pri" id="share" type="button"></button>
+    <div class="socials" id="socials"></div>
+  </section>
+
+  <h2 id="h-links"></h2>
+  <div class="list" id="links"></div>
+
+  <h2 id="h-crypto"></h2>
+  <div class="list" id="crypto"></div>
+
+  <footer id="foot"></footer>
+</main>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let lang = (navigator.language || "ru").toLowerCase().startsWith("ru") ? "ru" : "en";
+let mode = "auto";
+try { lang = localStorage.getItem("lang") || lang; mode = localStorage.getItem("mode") || mode; } catch (e) {}
+const T = () => CONFIG.t[lang];
+const tr = o => (typeof o === "string" ? o : (o[lang] || o.ru));
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+document.documentElement.style.setProperty("--accent", CONFIG.accent);
+
+function lum(hex){
+  const n = parseInt(hex.replace("#",""), 16);
+  const f = c => { c /= 255; return c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); };
+  return .2126*f(n>>16) + .7152*f((n>>8)&255) + .0722*f(n&255);
+}
+if (/^#[0-9a-f]{6}$/i.test(CONFIG.accent) && lum(CONFIG.accent) > .5) {
+  document.documentElement.style.setProperty("--on-primary", "#1d1b20");
+}
+
+function applyMode(){
+  const r = document.documentElement;
+  if (mode === "auto") r.removeAttribute("data-theme"); else r.setAttribute("data-theme", mode);
+  $("theme").textContent = mode === "auto" ? "◐" : mode === "light" ? "☀" : "☾";
+}
+$("theme").onclick = () => {
+  mode = mode === "auto" ? "light" : mode === "light" ? "dark" : "auto";
+  try { localStorage.setItem("mode", mode); } catch (e) {}
+  applyMode();
+};
+$("lang").onclick = () => {
+  lang = lang === "ru" ? "en" : "ru";
+  try { localStorage.setItem("lang", lang); } catch (e) {}
+  render();
+};
+
+function fallbackCopy(t){
+  const ta = document.createElement("textarea");
+  ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand("copy"); } catch (e) {}
+  ta.remove();
+}
+function copyText(t){
+  return new Promise(res => {
+    try { navigator.clipboard.writeText(t).then(res, () => { fallbackCopy(t); res(); }); }
+    catch (e) { fallbackCopy(t); res(); }
+  });
+}
+function burst(el){
+  try { if (navigator.vibrate) navigator.vibrate(30); } catch (e) {}
+  if (reduce || !el.animate) return;
+  const r = el.getBoundingClientRect(), icons = ["✨","💜","🎉","⭐"];
+  for (let i = 0; i < 12; i++) {
+    const s = document.createElement("span");
+    s.textContent = icons[i % icons.length];
+    s.style.cssText = "position:fixed;pointer-events:none;z-index:9;font-size:18px;left:" + (r.left + r.width/2) + "px;top:" + (r.top + r.height/2) + "px";
+    document.body.appendChild(s);
+    const a = Math.random()*Math.PI*2, d = 50 + Math.random()*70;
+    s.animate([{transform:"translate(0,0) scale(.6)",opacity:1},{transform:"translate("+Math.cos(a)*d+"px,"+(Math.sin(a)*d-30)+"px) scale(1.2)",opacity:0}],{duration:800,easing:"ease-out"}).onfinish = () => s.remove();
+  }
+}
+function flash(btn, textKey, orig){
+  btn.textContent = T()[textKey]; btn.classList.add("done");
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove("done"); }, 1800);
+}
+function render(){
+  const t = T();
+  document.documentElement.lang = lang;
+  document.title = CONFIG.siteName;
+  $("lang").textContent = lang === "ru" ? "EN" : "RU";
+  applyMode();
+
+  const av = $("av"); av.textContent = "";
+  if (CONFIG.avatarImg) { const im = document.createElement("img"); im.src = CONFIG.avatarImg; im.alt = ""; av.appendChild(im); }
+  else av.textContent = CONFIG.avatar;
+  $("title").textContent = t.title;
+  $("who").textContent = CONFIG.name + " · " + CONFIG.handle;
+  $("desc").textContent = t.desc;
+  $("share").textContent = t.share;
+  $("h-links").textContent = t.links;
+  $("h-crypto").textContent = t.crypto;
+  $("foot").textContent = t.footer;
+
+  const so = $("socials"); so.textContent = "";
+  CONFIG.socials.forEach(s => {
+    const a = document.createElement("a");
+    a.href = s.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = s.name;
+    so.appendChild(a);
+  });
+
+  const lk = $("links"); lk.textContent = "";
+  CONFIG.links.forEach(l => {
+    const a = document.createElement("a");
+    a.className = "item"; a.href = l.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.innerHTML = '<div class="ico"></div><div class="txt"><div class="name"></div><div class="sub"></div></div><span class="act"></span>';
+    a.querySelector(".ico").textContent = l.mark;
+    a.querySelector(".name").textContent = l.name;
+    a.querySelector(".sub").textContent = tr(l.sub);
+    a.querySelector(".act").textContent = t.open;
+    lk.appendChild(a);
+  });
+
+  const cr = $("crypto"); cr.textContent = "";
+  CONFIG.crypto.forEach(c => {
+    const card = document.createElement("div"); card.className = "card";
+    card.innerHTML = '<div class="row"><button class="item" type="button"><div class="ico"></div><div class="txt"><div class="name"></div><div class="sub"></div></div><span class="act"></span></button></div>';
+    card.querySelector(".ico").textContent = c.mark;
+    card.querySelector(".name").textContent = c.name + " · " + c.sub;
+    card.querySelector(".sub").textContent = c.addr;
+    const act = card.querySelector(".act"); act.textContent = t.copy;
+    const item = card.querySelector(".item");
+    item.onclick = () => copyText(c.addr).then(() => { burst(item); flash(act, "copied", T().copy); });
+    cr.appendChild(card);
+  });
+
+}
+
+$("share").onclick = async () => {
+  const url = location.href, btn = $("share"), orig = T().share;
+  try { if (navigator.share) { await navigator.share({ title: document.title, url }); return; } } catch (e) { return; }
+  await copyText(url);
+  btn.textContent = T().linkCopied;
+  setTimeout(() => { btn.textContent = T().share; }, 1800);
+};
+
+render();
+</script>
+</body>
+</html>
